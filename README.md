@@ -87,6 +87,16 @@ More in [docs/sample-dialogues.md](docs/sample-dialogues.md).
 - Voice input and replies (speech-to-text and text-to-speech) are planned
 - A real login with per-student data, and WhatsApp integration, are possible next steps
 
+## Screenshots : 
+
+[Workflow](AI_chatbot_workflow.png)
+
+[Chatbot working](chatbot_working.png)
+
+[lms porta](lms_portal_homepage)
+
+
+
 ## Security note
 Do not commit your real n8n webhook URL to a public repository. Anyone who has it can use your workflow and your AI quota. Paste it only into your own deployed copy.
 
