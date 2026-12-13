@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KFUEIT LMS Demo - AI Chatbot Assistant</title>
+<meta name="description" content="Demo university LMS portal with an n8n + Gemini AI chatbot that answers from Google Sheets.">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef3f1;--bg2:#dff1e6;--surf:rgba(255,255,255,.72);--surf2:rgba(255,255,255,.9);--line:rgba(20,40,30,.1);--tx:#16231c;--mut:#5f6f66;--g:#27ae60;--g2:#1e8f4e;--shadow:0 8px 30px rgba(20,60,40,.1)}
+[data-theme=dark]{--bg:#0d1512;--bg2:#10231a;--surf:rgba(28,40,34,.7);--surf2:rgba(34,48,41,.92);--line:rgba(255,255,255,.09);--tx:#e8f1ec;--mut:#9bb0a5;--shadow:0 8px 30px rgba(0,0,0,.4)}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;color:var(--tx);background:radial-gradient(900px 500px at 85% -10%,rgba(39,174,96,.25),transparent),radial-gradient(700px 500px at -10% 100%,rgba(59,130,246,.18),transparent),var(--bg);min-height:100vh;transition:background .4s,color .3s}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;transition:transform .2s,box-shadow .2s,background .2s}
+button:hover{transform:translateY(-2px)}button:active{transform:scale(.96)}
+:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.hide{display:none!important}
+/* login */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.lcard{width:100%;max-width:410px;padding:34px 30px;border-radius:24px;background:var(--surf);backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:var(--shadow);animation:rise .6s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.97)}}
+.lcard .brand{justify-content:center;margin-bottom:6px}
+.lcard h2{text-align:center;font-size:21px;margin:14px 0 4px}.lcard p.lsub{text-align:center;color:var(--mut);font-size:13px;margin-bottom:22px}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin:14px 0 6px}
+input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);transition:border .2s,box-shadow .2s}
+input:focus{outline:0;border-color:var(--g);box-shadow:0 0 0 4px rgba(39,174,96,.15)}
+.btn{padding:12px 20px;border-radius:12px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--g),var(--g2));box-shadow:0 6px 16px rgba(39,174,96,.3)}
+.btn:hover{box-shadow:0 10px 22px rgba(39,174,96,.4)}
+.lcard .btn{width:100%;margin-top:22px}
+.err{color:#e5484d;font-size:12.5px;margin-top:10px;min-height:16px;text-align:center}
+.brand{display:flex;align-items:center;gap:10px}.brand b{font-size:21px;letter-spacing:.5px;line-height:1}.brand small{display:block;font-size:9.5px;color:var(--mut);font-weight:600}
+/* layout */
+#app{display:grid;grid-template-columns:270px 1fr;min-height:100vh}
+aside{position:sticky;top:0;height:100vh;overflow:auto;padding:22px 16px;background:var(--surf);backdrop-filter:blur(18px);border-right:1px solid var(--line)}
+aside .brand{padding:0 8px 22px}
+.gl{font-size:12px;font-weight:700;color:var(--mut);padding:6px 10px;letter-spacing:.4px}
+.nav{display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 12px;border-radius:12px;background:none;font-weight:600;color:var(--mut);text-align:left;margin-bottom:2px}
+.nav:hover{background:rgba(39,174,96,.1);color:var(--g);transform:translateX(3px)}
+.nav.on{background:rgba(39,174,96,.14);color:var(--g)}
+.sub{overflow:hidden;max-height:0;transition:max-height .4s ease;margin-left:18px;border-left:1px solid var(--line)}
+.sub.open{max-height:420px}
+.sub button{display:block;width:100%;text-align:left;background:none;padding:9px 16px;color:var(--mut);font-size:14px;border-radius:8px}
+.sub button:hover{color:var(--g);transform:translateX(4px)}.sub button.on{color:var(--g);font-weight:700}
+.chev{transition:transform .3s}.open-c .chev{transform:rotate(90deg)}
+main{min-width:0}
+header{display:flex;justify-content:flex-end;align-items:center;gap:12px;padding:16px 28px;position:sticky;top:0;z-index:5;background:var(--surf);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.ib{width:40px;height:40px;border-radius:12px;background:var(--surf2);border:1px solid var(--line);font-size:17px}
+.user{display:flex;align-items:center;gap:10px;padding:5px 14px 5px 6px;border-radius:40px;background:var(--surf2);border:1px solid var(--line)}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#6366f1,#3b82f6);color:#fff;font-weight:700}
+.user b{font-size:14px;display:block;text-transform:uppercase}.user small{color:var(--mut);font-size:12px}
+.wrap{padding:26px 28px 90px;animation:fade .45s ease}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}}
+.banner{border-radius:16px;padding:26px 30px;color:#fff;background:linear-gradient(120deg,#22a559,#2fc16c);box-shadow:var(--shadow);margin-bottom:24px}
+.banner h1{font-size:32px;font-weight:800}.banner p{opacity:.92;margin-top:6px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.card{border-radius:18px;overflow:hidden;background:var(--surf);backdrop-filter:blur(12px);border:1px solid var(--line);box-shadow:var(--shadow);transition:transform .3s,box-shadow .3s}
+.card:hover{transform:translateY(-5px);box-shadow:0 16px 36px rgba(20,60,40,.18)}
+.ch{padding:18px 20px 16px;color:#fff;position:relative}
+.tag{position:absolute;right:14px;top:14px;font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;background:rgba(255,255,255,.2)}
+.code{display:inline-block;margin-top:34px;font-size:12px;font-weight:700;padding:5px 12px;border-radius:20px;background:rgba(255,255,255,.2)}
+.ch h3{font-size:19px;margin-top:10px}
+.cb{padding:16px 20px}.cb .meta{font-size:13.5px;color:var(--mut);margin-bottom:6px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.stat{padding:10px 12px;border-radius:12px;background:rgba(127,150,140,.1)}.stat b{font-size:15px;display:block}.stat small{color:var(--mut);font-size:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.chips span{font-size:12px;padding:6px 12px;border-radius:20px;border:1px solid var(--line);background:var(--surf2)}
+.acts{display:flex;gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.opn{padding:9px 20px;border-radius:30px;color:#fff;font-weight:700}
+.task{padding:9px 16px;border-radius:30px;background:none;border:1px solid #e5484d;color:#e5484d;font-weight:600}
+table{width:100%;border-collapse:collapse;background:var(--surf);border-radius:16px;overflow:hidden;border:1px solid var(--line);font-size:14px}
+th,td{padding:13px 16px;text-align:left;border-bottom:1px solid var(--line)}th{background:rgba(39,174,96,.1);font-size:13px}
+tr:hover td{background:rgba(39,174,96,.05)}
+.pill{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700}.ok{background:rgba(39,174,96,.15);color:var(--g)}.bad{background:rgba(229,72,77,.15);color:#e5484d}.mid{background:rgba(245,158,11,.18);color:#d97706}
+.bar{height:8px;border-radius:8px;background:rgba(127,150,140,.2);overflow:hidden;min-width:90px}.bar i{display:block;height:100%;border-radius:8px;transition:width .8s}
+.xs{overflow-x:auto}
+h2.t{font-size:22px;margin-bottom:16px}
+.grid{align-items:start}
+.tp{max-height:0;overflow:hidden;transition:max-height .55s cubic-bezier(.2,.8,.2,1)}.card.tk .tp{max-height:1400px}
+.tpi{padding:14px 20px 18px;border-top:1px solid var(--line);background:rgba(127,150,140,.07)}.tph{font-size:13px;font-weight:800;color:var(--mut);letter-spacing:.3px;margin-bottom:4px}
+.task.on{background:#e5484d;color:#fff}.task{transition:transform .2s,background .25s,color .25s}
+.ti{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surf2);margin-top:8px;font-size:14px;font-weight:500}
+.pl{background:#fde2e2;color:#dc2626;font-size:12.5px;padding:5px 12px;border-radius:20px;font-weight:800;white-space:nowrap}[data-theme=dark] .pl{background:rgba(229,72,77,.2);color:#ff8a8a}
+.ttsel{display:flex;gap:24px;flex-wrap:wrap;padding:20px 24px;border-radius:16px;background:var(--surf);border:1px solid var(--line);margin-bottom:18px}.ttsel>div:first-child{flex:1;min-width:240px}
+.ttsel label{margin:0 0 8px;font-size:15px;color:var(--tx)}.fake{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surf2);font-size:15px}
+.ttbox{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--surf)}.tt{color:#e5242b;text-align:center;padding:18px 10px;background:rgba(39,174,96,.1)}
+.ttb{border:0;border-radius:0;min-width:1000px}.ttb th{background:#143a82;color:#fff;text-align:center;font-size:17px;padding:16px 10px}
+.ttb td{text-align:center;font-size:13.5px;line-height:1.6;vertical-align:middle;border:1px solid var(--line)}.ttb td:first-child{width:80px}
+.cl{background:rgba(39,174,96,.13)}.ttb tr:hover td{background:transparent}.ttb tr:hover td.cl{background:rgba(39,174,96,.2)}
+.tm{display:inline-block;background:#0fb350;color:#fff;font-weight:800;padding:4px 9px;font-size:15px}
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);display:grid;place-items:center;z-index:30;padding:20px;animation:fade .25s}
+.mbox{width:100%;max-width:440px;border-radius:20px;overflow:hidden;background:var(--surf2);box-shadow:var(--shadow);animation:rise .35s cubic-bezier(.2,.8,.2,1)}
+.mbox .cb{padding:20px 24px 24px}.mbox .btn{margin-top:10px}
+/* chatbot */
+#fab{position:fixed;right:26px;bottom:26px;width:62px;height:62px;border-radius:50%;z-index:20;color:#fff;font-size:26px;background:linear-gradient(135deg,var(--g),#2563eb);box-shadow:0 10px 28px rgba(37,99,235,.4)}
+#fab::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--g);animation:ring 2.6s infinite}
+@keyframes ring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.6);opacity:0}}
+#chat{position:fixed;right:26px;bottom:104px;width:380px;max-width:calc(100vw - 32px);height:540px;max-height:calc(100vh - 130px);z-index:20;display:flex;flex-direction:column;border-radius:24px;overflow:hidden;background:var(--surf2);backdrop-filter:blur(22px);border:1px solid var(--line);box-shadow:0 24px 60px rgba(10,30,20,.3);transform-origin:bottom right;transition:transform .45s cubic-bezier(.2,.9,.25,1.15),opacity .3s;transform:scale(.6) translateY(40px);opacity:0;pointer-events:none}
+#chat.open{transform:none;opacity:1;pointer-events:auto}
+.chd{padding:16px 18px;color:#fff;display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#1e8f4e,#2563eb)}
+.bot{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:20px}
+.chd b{display:block;font-size:15px}.chd small{font-size:12px;opacity:.85}.chd small::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#7CFFB0;margin-right:6px}
+.chd button{margin-left:auto;background:rgba(255,255,255,.18);color:#fff;width:32px;height:32px;border-radius:50%}
+#msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:84%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.5;animation:pop .35s cubic-bezier(.2,.9,.3,1.2);white-space:pre-wrap}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.92)}}
+.m.b{background:var(--surf);border:1px solid var(--line);border-bottom-left-radius:4px;align-self:flex-start}
+.m.u{background:linear-gradient(135deg,var(--g),var(--g2));color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+.dots{display:flex;gap:5px;padding:14px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:bn 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes bn{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-6px);opacity:1}}
+.sug{display:flex;gap:8px;padding:0 16px 10px;overflow-x:auto}.sug button{white-space:nowrap;font-size:12.5px;padding:7px 13px;border-radius:20px;background:var(--surf);border:1px solid var(--line);color:var(--g);font-weight:600}
+.cin{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}.cin input{border-radius:24px}
+.cin button{width:44px;height:44px;border-radius:50%;flex:none;color:#fff;background:linear-gradient(135deg,var(--g),#2563eb)}
+@media(max-width:820px){#app{grid-template-columns:1fr}aside{position:static;height:auto}.wrap{padding:18px 16px 90px}header{padding:12px 16px}.banner h1{font-size:25px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section id="login">
+  <form class="lcard" id="lf" autocomplete="off">
+    <div class="brand"><svg width="54" height="54" viewBox="0 0 54 54"><circle cx="27" cy="27" r="25" fill="none" stroke="#27ae60" stroke-width="3"/><circle cx="27" cy="27" r="18" fill="#27ae60" opacity=".15"/><text x="27" y="32" text-anchor="middle" font-size="13" font-weight="800" fill="#27ae60">UEIT</text></svg>
+      <div><b>KFUEIT</b><small>Khwaja Fareed UEIT, Rahim Yar Khan</small></div></div>
+    <h2>Student login</h2><p class="lsub">Demo portal for the AI chatbot project</p>
+    <label for="n">Full name</label><input id="n" placeholder="e.g. Ali Raza">
+    <label for="r">Registration no</label><input id="r" placeholder="e.g. dsai261103099">
+    <label for="p">Password</label><input id="p" type="password" placeholder="Any password">
+    <div class="err" id="le"></div>
+    <button class="btn" type="submit">Log in</button>
+  </form>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="app" class="hide">
+  <aside>
+    <div class="brand"><svg width="44" height="44" viewBox="0 0 54 54"><circle cx="27" cy="27" r="25" fill="none" stroke="#27ae60" stroke-width="3"/><text x="27" y="32" text-anchor="middle" font-size="13" font-weight="800" fill="#27ae60">UEIT</text></svg><div><b>KFUEIT</b><small>RAHIM YAR KHAN</small></div></div>
+    <div class="gl">PINNED</div>
+    <button class="nav open-c" id="acad">Academics <span class="chev">›</span></button>
+    <div class="sub open" id="subm"></div>
+    <div class="gl" style="margin-top:14px">GENERAL</div><button class="nav" data-v="timetable">Timetable <span class="chev">›</span></button>
+    <button class="nav" data-v="attendance">Attendance <span class="chev">›</span></button>
+  </aside>
+  <main>
+    <header>
+      <button class="ib" id="th" title="Toggle dark theme" aria-label="Toggle dark theme">🌙</button>
+      <div class="user"><div class="av" id="av">A</div><div><b id="un"></b><small id="ur"></small></div></div>
+      <button class="ib" id="lo" title="Log out" aria-label="Log out">⏻</button>
+    </header>
+    <div id="view"></div>
+  </main>
+</div>
+
+<div id="modal" class="hide"></div>
+
+<!-- ============ CHATBOT ============ -->
+<button id="fab" class="hide" aria-label="Open chat assistant">💬</button>
+<div id="chat" role="dialog" aria-label="LMS Assistant" class="hide">
+  <div class="chd"><div class="bot">🤖</div><div><b>LMS Assistant</b><small>Online · ask about your studies</small></div><button id="cx" aria-label="Close chat">✕</button></div>
+  <div id="msgs"></div>
+  <div class="sug" id="sug"></div>
+  <form class="cin" id="cf"><input id="ci" placeholder="Type your question…" autocomplete="off"><button aria-label="Send">➤</button></form>
+</div>
+
+<script>
+/* =====================================================================
+   N8N WEBHOOK SETTINGS  (STEP 1: paste your n8n Production Webhook URL here)
+   - The chatbot reads ALL its answers from your Google Sheet through n8n (nothing in this file feeds the bot).
+   - Once filled, every chat message is sent to n8n and the bot shows n8n's reply.
+   Request sent to n8n  (POST, JSON):
+     { "message": "...", "session_id": "...", "student": { "name": "...", "reg_no": "..." } }
+   n8n must answer with JSON:  { "reply": "text to show in chat" }
+   ===================================================================== */
+const N8N_WEBHOOK_URL = "";   // <- paste your n8n PRODUCTION webhook URL here (see docs/setup-guide.md)
+
+/* ---------- Portal page data: used ONLY to draw the pages (cards, timetable). The chatbot does NOT use it. ---------- */
+const G=[['#1e40af','#3b82f6'],['#5b21b6','#8b5cf6'],['#115e59','#22d3ee'],['#9a3412','#f59e0b'],['#166534','#22c55e'],['#9f1239','#f43f5e']];
+const D=86400,H=3600,M=60,T0=Date.now(),t=(d,h,m,s=0)=>d*D+h*H+m*M+s;
+/* [code, name, teacher, attendance %, sessional, credit hrs, type, pending tasks [title, time left in seconds]] */
+const COURSES=[
+['ISLS-1112','Islamic studies','Muhammad Nadir',40,0,2,'Theory',[]],
+['ENGL-1118','Functional English','Ms. Ayesha Younas',75,14,3,'Theory',[['Informal communication',t(0,21,39,17)],["7 c's of communication ,presentation skill,inclusivity in communication etc",t(13,23,49)]]],
+['PHYS-1135','Natural Sciences','Ghulam Hasnain Tariq',60,7,3,'Theory',[['No. 2',t(2,6,16)],['No. 2',t(2,6,18)],['PPT',t(2,6,18)]]],
+['COSC-1105','Introduction to ICT','Ms. Maria Mansab',100,0,2,'Theory',[]],
+['COSC-1205','Introduction to ICT-Lab','Ms. Muskan Nawaz',72.73,0,1,'Lab',[]],
+['AINT-2107','Introduction to Artificial Intelligence','Mr. Muhammad Waleed',80,1,2,'Theory',[]],
+['AINT-2207','Introduction to Artificial Intelligence-Lab','Ms. Hira Sarwar',75,5,1,'Lab',[['Quiz 1',t(1,21,48)],['Assignment 1',t(1,21,49)],['Quiz 2',t(1,21,49)],['Assignment 2',t(1,21,50)],['Quiz 3',t(3,4,10)],['Assignment 3',t(3,4,12)],['Quiz 4',t(5,2,30)],['Assignment 4',t(5,2,32)],['Quiz 5',t(6,8,0)]]],
+['AINT-1102','Programming Fundamentals','Mr. Inzimam Shahid',85.19,8,3,'Theory',[]],
+['MATH-1111','Mathematics-I','Dr. Muhammad Shazib Hameed',90,6,3,'Theory',[]],
+['AINT-1202','Programming Fundamentals Lab','Ms. Hafiza Shifa Shahid',80,3,1,'Lab',[]]
+].map((x,i)=>({c:x[0],n:x[1],t:x[2],a:x[3],s:x[4],cr:x[5],k:x[6],tk:x[7].length,tasks:x[7].map(y=>[y[0],T0+y[1]*1000]),g:G[i%6]}));
+
+/* Timetable: rows = time slots, columns = Monday..Sunday. 0 = empty, 1 = covered by the cell above (lab runs 2 slots) */
+const SL=['09:00','10:30','12:00','13:30','15:00','16:30'],DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const TT=[
+[['ENGL-1118-Functional English','Ms. Ayesha Younas','TB.1.02R-Class Room','09:00 - 10:30'],['AINT-1102-Programming Fundamentals','Mr. Inzimam Shahid','TB.1.01R-Class Room','09:00 - 10:30'],['AINT-2207-Introduction to Artificial Intelligence-Lab','Ms. Hira Sarwar','COSC.2.05L-Microprocessor Lab','09:00 - 12:00',2],['AINT-1102-Programming Fundamentals','Mr. Inzimam Shahid','COSC.1.05L-Classroom','09:00 - 10:30'],['COSC-1205-Introduction to ICT-Lab','Ms. Muskan Nawaz','COSC.1.03L-Lecture Theater','09:00 - 10:30'],0,0],
+[['PHYS-1135-Natural Sciences','Dr. Ghulam Hasnain Tariq','TB.2.15L-Class Room','10:30 - 12:00'],0,1,['PHYS-1135-Natural Sciences','Dr. Ghulam Hasnain Tariq','COSC.1.05L-Classroom','10:30 - 12:00'],0,0,0],
+[['AINT-2107-Introduction to Artificial Intelligence','Mr. Muhammad Waleed','TB.2.15L-Class Room','12:00 - 13:30'],0,['MATH-1111-Mathematics-I','Dr. Muhammad Shazib Hameed','TB.1.01R-Class Room','12:00 - 13:30'],['ENGL-1118-Functional English','Ms. Ayesha Younas','COSC.2.03R-Lecture Theater','12:00 - 13:30'],['MATH-1111-Mathematics-I','Dr. Muhammad Shazib Hameed','TB.1.01L-Class Room','12:00 - 13:30'],0,0],
+[0,0,['ISLS-1112-Islamic studies','Dr. Muhammad Nadir','TB.1.01R-Class Room','13:30 - 15:00'],['AINT-1202-Programming Fundamentals Lab','Ms. Hafiza Shifa Shahid','CIEN.1.03L-Lecture Theater','13:30 - 15:00'],['Friday Prayer','','','13:30 - 15:00'],0,0],
+[0,0,['COSC-1105-Introduction to ICT','Ms. Maria Mansab','TB.1.14R-Class Room','15:00 - 16:30'],['AINT-1202-Programming Fundamentals Lab','Ms. Hafiza Shifa Shahid','CIEN.2.04R-Computer Lab','15:00 - 16:30'],0,0,0],
+[0,0,0,0,0,0,0]];
+const PAGES={
+ challan:{t:'Generate Challan',h:['Fee type','Amount','Action'],r:[['Semester fee, Fall 2026','Rs. 45,000','<button class="btn" onclick="toast(this)">Generate</button>']]},
+ mychallans:{t:'My Challans',h:['Challan no','Amount','Due date','Status'],r:[['CH-26-0412','Rs. 45,000','25 Sep 2026','<span class="pill ok">Paid</span>'],['CH-26-0988','Rs. 3,500','20 Dec 2026','<span class="pill mid">Pending</span>']]},
+ plan:{t:'Plan Of Study',h:['Semester','Courses','Credit hours'],r:[['Semester 1 (Fall 2026)','10 courses','21'],['Semester 2','Planned','16']]},
+ transcript:{t:'My Transcript',h:['Semester','GPA','Status'],r:[['Semester 1 (Fall 2026)','Not published','In progress']]},
+ registration:{t:'Course Registration',h:['Semester','Window','Status'],r:[['Spring 2027','Jan 2027','<span class="pill mid">Not open yet</span>']]},
+ surveys:{t:'My Surveys',h:['Survey','Course','Status'],r:[['Mid-term teacher evaluation','Functional English','<span class="pill mid">Pending</span>']]},
+ rollslip:{t:'Roll No Slip',h:['Exam','Roll no','Status'],r:[['Mid-term, Fall 2026','<b class="rn"></b>','<span class="pill ok">Available</span>']]},
+ clearance:{t:'My Clearance',h:['Department','Status'],r:[['Library','<span class="pill ok">Clear</span>'],['Accounts','<span class="pill mid">Pending challan</span>'],['Hostel','<span class="pill ok">Not applicable</span>']]}
+};
+const MENU=[['active','Active Enrollments'],['challan','Generate Challan'],['mychallans','My Challans'],['plan','Plan Of Study'],['transcript','My Transcript'],['registration','Course Registration'],['surveys','My Surveys'],['rollslip','Roll No Slip'],['clearance','My Clearance']];
+
+const $=s=>document.querySelector(s);let ST={name:'',reg:''},cur='active';
+const col=a=>a>=75?'#27ae60':a>=60?'#f59e0b':'#e5484d';
+
+/* ---------- Login ---------- */
+$('#lf').onsubmit=e=>{e.preventDefault();const n=$('#n').value.trim(),r=$('#r').value.trim(),p=$('#p').value;
+ if(!n||!r||!p){$('#le').textContent='Please enter your name, registration no and password.';return}
+ ST={name:n,reg:r};$('#login').classList.add('hide');$('#app').classList.remove('hide');$('#chat').classList.remove('hide');$('#fab').classList.remove('hide');
+ $('#un').textContent=n;$('#ur').textContent=r;$('#av').textContent=n[0].toUpperCase();go('active');greet()};
+$('#lo').onclick=()=>location.reload();
+
+/* ---------- Navigation ---------- */
+$('#subm').innerHTML=MENU.map(m=>`<button data-v="${m[0]}">${m[1]}</button>`).join('');
+$('#acad').onclick=()=>{$('#subm').classList.toggle('open');$('#acad').classList.toggle('open-c')};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
+function go(v){cur=v;document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#view').innerHTML=`<div class="wrap">${render(v)}</div>`;document.querySelectorAll('.rn').forEach(x=>x.textContent=ST.reg);tick();scrollTo({top:0,behavior:'smooth'})}
+function render(v){
+ if(v==='active')return `<div class="banner"><h1>My Active Courses (${COURSES.length})</h1><p>Fall 2026 · Session started 31 Aug, 2026</p></div><div class="grid">${COURSES.map((c,i)=>`<div class="card"><div class="ch" style="background:linear-gradient(120deg,${c.g[0]},${c.g[1]})"><span class="tag">${c.k}</span><span class="code">${c.c}</span><h3>${c.n}</h3></div><div class="cb"><div class="meta">👤 ${c.t}</div><div class="meta">Section(s): BS-AINT-1A</div><div class="stats"><div class="stat"><b>${c.a.toFixed(2)}%</b><small>Attendance</small></div><div class="stat"><b>${c.s}</b><small>Sessional</small></div></div><div class="chips"><span>${c.cr} Credit Hour(s)</span><span>${c.k}</span></div><div class="acts">${c.tk?`<button class="task" aria-expanded="false" onclick="toggleT(this)">Tasks ( ${c.tk} )</button>`:''}<button class="opn" style="background:${c.g[0]}" onclick="openC(${i})">→ Open</button></div></div><div class="tp"><div class="tpi"><div class="tph">⏳ PENDING TASKS</div>${c.tasks.map(k=>`<div class="ti"><span>${k[0]}</span><b class="pl" data-d="${k[1]}"></b></div>`).join('')}</div></div></div>`).join('')}</div>`;
+ if(v==='attendance')return `<h2 class="t">Attendance</h2><div class="xs"><table><tr><th>Course</th><th>Teacher</th><th>Attendance</th><th>Status</th></tr>${COURSES.map(c=>`<tr><td><b>${c.n}</b><br><small>${c.c}</small></td><td>${c.t}</td><td><div class="bar"><i style="width:${c.a}%;background:${col(c.a)}"></i></div>${c.a}%</td><td><span class="pill ${c.a>=75?'ok':c.a>=60?'mid':'bad'}">${c.a>=75?'Good':c.a>=60?'Warning':'Short'}</span></td></tr>`).join('')}</table></div>`;
+ if(v==='timetable')return `<h2 class="t">Timetable</h2><div class="ttsel"><div><label>Select Time Table</label><div class="fake">KFUEIT Fall2026 Time Table</div></div><div><label>Select Class</label><div class="fake">BS-AINT-1A</div></div></div><div class="ttbox"><p class="tt">Title: KFUEIT Fall2026 Time Table Class: BS-AINT-1A</p><div class="xs"><table class="ttb"><tr><th>Time</th>${DAYS.map(d=>`<th>${d}</th>`).join('')}</tr>${TT.map((r,i)=>`<tr><td><span class="tm">${SL[i]}</span></td>${r.map(c=>c===1?'':c?`<td class="cl"${c[4]?` rowspan="${c[4]}"`:''}>${c.slice(0,4).filter(Boolean).join('<br>')}</td>`:'<td>---</td>').join('')}</tr>`).join('')}</table></div></div>`;
+ const p=PAGES[v];return `<h2 class="t">${p.t}</h2><div class="xs"><table><tr>${p.h.map(h=>`<th>${h}</th>`).join('')}</tr>${p.r.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`}
+function toast(b){b.textContent='Generated ✓';b.disabled=true}
+
+/* ---------- Course popup ---------- */
+function openC(i){const c=COURSES[i],m=$('#modal');m.innerHTML=`<div class="mbox"><div class="ch" style="background:linear-gradient(120deg,${c.g[0]},${c.g[1]})"><span class="code" style="margin-top:0">${c.c}</span><h3>${c.n}</h3></div><div class="cb"><div class="meta">👤 ${c.t}</div><div class="stats"><div class="stat"><b>${c.a}%</b><small>Attendance</small></div><div class="stat"><b>${c.s}</b><small>Sessional</small></div><div class="stat"><b>${c.cr}</b><small>Credit hours</small></div><div class="stat"><b>${c.tk}</b><small>Pending tasks</small></div></div><button class="btn" id="mc" style="width:100%">Close</button></div></div>`;m.classList.remove('hide');m.onclick=e=>{if(e.target===m||e.target.id==='mc')m.classList.add('hide')}}
+
+/* ---------- Theme ---------- */
+$('#th').onclick=()=>{const d=document.documentElement,x=d.dataset.theme==='dark';d.dataset.theme=x?'light':'dark';$('#th').textContent=x?'🌙':'☀️'};
+
+/* ---------- Chatbot UI ---------- */
+const SID='s'+Math.random().toString(36).slice(2,10);
+const SUG=['My attendance','Today\'s timetable','Lowest attendance','Pending tasks','Who teaches AI?'];
+$('#sug').innerHTML=SUG.map(s=>`<button>${s}</button>`).join('');
+$('#sug').onclick=e=>{if(e.target.tagName==='BUTTON')send(e.target.textContent)};
+$('#fab').onclick=()=>{const c=$('#chat');c.classList.toggle('open');$('#fab').textContent=c.classList.contains('open')?'✕':'💬';if(c.classList.contains('open'))$('#ci').focus()};
+$('#cx').onclick=()=>$('#fab').click();
+$('#cf').onsubmit=e=>{e.preventDefault();const v=$('#ci').value.trim();if(v){$('#ci').value='';send(v)}};
+function add(t,w){const d=document.createElement('div');d.className='m '+w;d.textContent=t;$('#msgs').append(d);$('#msgs').scrollTop=1e5;return d}
+function greet(){$('#msgs').innerHTML='';add(`Hi ${ST.name.split(' ')[0]}! I can answer questions about your attendance, timetable, teachers and challans.`,'b')}
+
+/* =====================================================================
+   STEP 2: THIS FUNCTION SENDS THE MESSAGE TO n8n (the fetch call below)
+   ===================================================================== */
+async function ask(text){
+ if(!N8N_WEBHOOK_URL)return 'The chatbot is not connected yet. Paste your n8n webhook URL into N8N_WEBHOOK_URL in index.html.';
+ const r=await fetch(N8N_WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({message:text,session_id:SID,student:{name:ST.name,reg_no:ST.reg}})});
+ if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return j.reply||j.output||j.text||'No reply received from n8n.';
+}
+async function send(t){add(t,'u');const dots=document.createElement('div');dots.className='m b dots';dots.innerHTML='<i></i><i></i><i></i>';$('#msgs').append(dots);$('#msgs').scrollTop=1e5;
+ try{const a=await Promise.all([ask(t),new Promise(r=>setTimeout(r,600))]);dots.remove();add(a[0],'b')}
+ catch(e){console.error('Chat error:',e);dots.remove();add('Sorry, I could not reach the server. Please check the webhook URL and try again.','b')}}
+
+/* Tasks button + live countdown */
+function toggleT(b){const c=b.closest('.card'),o=c.classList.toggle('tk');b.classList.toggle('on',o);b.setAttribute('aria-expanded',o)}
+function fmt(ms){const s=Math.max(0,Math.floor(ms/1000)),d=Math.floor(s/D),h=Math.floor(s%D/H),m=Math.floor(s%H/M);return d?`${d}d ${h}h ${m}m`:`${h}h ${m}m ${s%M}s`}
+function tick(){document.querySelectorAll('.pl').forEach(e=>e.textContent=fmt(+e.dataset.d-Date.now()))}
+setInterval(tick,1000);
+
+</script>
+</body>
+</html>
