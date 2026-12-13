@@ -6,7 +6,7 @@ Built as an AI lab project: *AI customer-support chatbot proposal for a business
 
 > **Disclaimer:** This is a student project with dummy data. It is not affiliated with or endorsed by KFUEIT. No real student records are used or accessed.
 
-**Live demo:** `https://YOUR-USERNAME.github.io/kfueit-lms-ai-chatbot/` (add your link after enabling GitHub Pages)
+
 
 ## Features
 - Login page, dashboard with active course cards, attendance, timetable, challans, and other portal pages
